@@ -1,0 +1,10 @@
+# dsh-plugin-agent-foundry bundle patch
+# Mounts both Host telemetry/replay HTTP + SSE routes (`index.js`) and
+# Client Dual-Surface 2D Micro-Factory UI (`lib/client.js`).
+- insert:
+    - id: agent-foundry
+      name: 'dsh-plugin-agent-foundry'
+      config:
+        api: true
+        maxEventsPerSession: 4000
+        streamPulseIntervalMs: 80
