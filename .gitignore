@@ -1,6 +1,9 @@
 node_modules/
 lib/
 preview-dist/
+release/
+*.tgz
+*.zip
 *.log
 .DS_Store
 Thumbs.db

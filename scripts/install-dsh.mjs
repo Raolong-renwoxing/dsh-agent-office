@@ -1,12 +1,27 @@
 import { execFile } from 'node:child_process';
-import { access, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
-const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+
+async function exists(p) {
+  try {
+    await access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveRootDir() {
+  // Works both from `<repo>/scripts/install-dsh.mjs` and `<release-unzipped>/install.mjs`
+  if (await exists(path.join(scriptDir, 'package.json'))) return scriptDir;
+  return path.resolve(scriptDir, '..');
+}
 
 function parseArgs(argv) {
   let profile = 'desktop';
@@ -27,21 +42,20 @@ function parseArgs(argv) {
   return { profile, dryRun, dshHome };
 }
 
-async function exists(p) {
-  try {
-    await access(p);
-    return true;
-  } catch {
-    return false;
-  }
+async function findPrepackedTgz(rootDir) {
+  const entries = await readdir(rootDir);
+  const tgz = entries.find((f) => /^dsh-plugin-agent-foundry-.*\.tgz$/i.test(f));
+  return tgz ? path.join(rootDir, tgz) : null;
 }
 
 async function main() {
+  const rootDir = await resolveRootDir();
   const { profile, dryRun, dshHome } = parseArgs(process.argv.slice(2));
   const profileDir = path.join(dshHome, 'profiles', profile);
   const pkgJsonPath = path.join(profileDir, 'package.json');
   const libIndexPath = path.join(rootDir, 'lib', 'index.js');
   const libClientPath = path.join(rootDir, 'lib', 'client.js');
+  const prepackedTgz = await findPrepackedTgz(rootDir);
 
   console.log(`[install-dsh] Plugin root: ${rootDir}`);
   console.log(`[install-dsh] Target DSH profile: ${profileDir}`);
@@ -50,13 +64,13 @@ async function main() {
   const builtOk = (await exists(libIndexPath)) && (await exists(libClientPath));
   console.log(`[install-dsh] Built artifacts ready (lib/index.js + lib/client.js): ${builtOk}`);
   if (!builtOk) {
-    throw new Error('Built artifacts missing. Run "node scripts/build.mjs" first.');
+    throw new Error('Built artifacts missing. Run "node scripts/build.mjs" first or download a prebuilt GitHub Release.');
   }
 
   const hasProfile = await exists(pkgJsonPath);
   console.log(`[install-dsh] Profile package.json found: ${hasProfile}`);
   if (!hasProfile) {
-    throw new Error(`Profile package.json not found at ${pkgJsonPath}`);
+    throw new Error(`DSH profile not found at ${pkgJsonPath}. Open DSH Desktop at least once first.`);
   }
 
   const pkgText = await readFile(pkgJsonPath, 'utf8');
@@ -70,21 +84,31 @@ async function main() {
 
   if (dryRun) {
     console.log('\n[dry-run] Planned changes (not written):');
-    console.log(`  1. Pack tarball via npm.cmd pack -> install into ${targetPluginDir}`);
-    console.log(`  2. Ensure dependencies["dsh-plugin-agent-foundry"] in ${pkgJsonPath}`);
-    console.log(`  3. Ensure "dsh-plugin-agent-foundry" is listed in dsh.profile.bundles`);
+    console.log(
+      prepackedTgz
+        ? `  1. Copy prebuilt release tarball (${path.basename(prepackedTgz)}) into ${profileDir}`
+        : `  1. Pack tarball via npm pack -> place into ${profileDir}`,
+    );
+    console.log(`  2. Copy prebuilt plugin files into ${targetPluginDir}`);
+    console.log(`  3. Register "dsh-plugin-agent-foundry" in ${pkgJsonPath}`);
     console.log('\n[dry-run] Note: Never kills or restarts running DSH Desktop processes.');
     return;
   }
 
-  const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const packOut = await execFileAsync(npmCmd, ['pack', '--pack-destination', profileDir], {
-    cwd: rootDir,
-    shell: process.platform === 'win32',
-  });
-  const tgzName = packOut.stdout.trim().split(/\r?\n/).pop()?.trim();
-  if (!tgzName) throw new Error('npm pack did not output a tarball name');
-  const tgzPath = path.join(profileDir, tgzName);
+  let tgzPath;
+  if (prepackedTgz) {
+    tgzPath = path.join(profileDir, path.basename(prepackedTgz));
+    await copyFile(prepackedTgz, tgzPath);
+  } else {
+    const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const packOut = await execFileAsync(npmCmd, ['pack', '--pack-destination', profileDir], {
+      cwd: rootDir,
+      shell: process.platform === 'win32',
+    });
+    const tgzName = packOut.stdout.trim().split(/\r?\n/).pop()?.trim();
+    if (!tgzName) throw new Error('npm pack did not output a tarball name');
+    tgzPath = path.join(profileDir, tgzName);
+  }
 
   await mkdir(path.join(targetPluginDir, 'lib'), { recursive: true });
   await copyFile(path.join(rootDir, 'package.json'), path.join(targetPluginDir, 'package.json'));
@@ -98,7 +122,7 @@ async function main() {
     pkg.dsh.profile.bundles.push('dsh-plugin-agent-foundry');
   }
   await writeFile(pkgJsonPath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
-  console.log(`\n[install-dsh] Installed dsh-plugin-agent-foundry into ${profileDir}. Restart DSH Desktop to activate.`);
+  console.log(`\n[install-dsh] Installed dsh-plugin-agent-foundry into ${profileDir}. Restart DSH Desktop to activate!`);
 }
 
 await main();

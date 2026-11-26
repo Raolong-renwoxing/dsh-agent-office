@@ -18,11 +18,7 @@
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",
-    "README.md",
-    "README.zh-CN.md",
-    "README.ko.md",
-    "README.ja.md",
-    "docs/images/"
+    "README.md"
   ],
   "dsh": {
     "bundle": {
@@ -55,10 +51,11 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "npx.cmd tsc --noEmit",
+    "typecheck": "npx tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
     "preview": "node scripts/preview-server.mjs",
-    "install:dsh": "node scripts/install-dsh.mjs"
+    "install:dsh": "node scripts/install-dsh.mjs",
+    "release:pack": "node scripts/build.mjs && node scripts/package-release.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

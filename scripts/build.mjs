@@ -58,7 +58,7 @@ async function main() {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>像素智体工坊 · 智能体 2D 像素游戏</title>
+    <title>DSH Agent Office · 硅谷 AI 工作室</title>
     <style>
       html, body, #root {
         margin: 0;

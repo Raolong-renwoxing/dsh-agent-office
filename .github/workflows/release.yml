@@ -1,0 +1,61 @@
+name: Release DSH Agent Office
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0)'
+        required: true
+        default: 'v0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & Test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build plugin & package release assets
+        env:
+          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: |
+          npm run build
+          node scripts/package-release.mjs
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          name: DSH Agent Office ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          generate_release_notes: true
+          body: |
+            ## 🏀 DSH Agent Office — Silicon Valley AI Studio
+
+            ### One-Click Install (No Build Required)
+            1. Download **`dsh-agent-office-${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}.zip`** below and unzip it.
+            2. **Windows**: double-click **`install.bat`** (or run `node install.mjs`).
+               **macOS / Linux**: run `./install.sh` (or `node install.mjs`).
+            3. Restart **DSH Desktop** and click **像素工坊** in the chat header or sidebar!
+          files: |
+            release/*.zip
+            release/*.tgz
