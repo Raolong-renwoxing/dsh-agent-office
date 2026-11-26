@@ -30,17 +30,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Typecheck & Test
+      - name: Typecheck, Build & Test
         run: |
           npm run typecheck
+          npm run build
           npm test
 
-      - name: Build plugin & package release assets
+      - name: Package release assets
         env:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
-        run: |
-          npm run build
-          node scripts/package-release.mjs
+        run: node scripts/package-release.mjs
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
