@@ -1,9 +1,13 @@
 {
   "name": "dsh-plugin-agent-foundry",
   "version": "0.1.0",
-  "description": "智体工坊 · Agent Foundry: 2D procedural geometric micro-factory visualization, live tactical sandbox, and replay theater for DeepSeek Harness.",
+  "description": "DSH Agent Office · 硅谷 AI 极客工作室: Pure-CPU True 1080p 360° miniature 3D voxel figurine visualization for DeepSeek Harness with half-court basketball and mini gym.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Raolong-renwoxing/dsh-agent-office.git"
+  },
   "main": "./lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -14,7 +18,11 @@
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md",
+    "README.ko.md",
+    "README.ja.md",
+    "docs/images/"
   ],
   "dsh": {
     "bundle": {
@@ -40,9 +48,10 @@
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
-    "agent-visualization",
-    "canvas-2d",
-    "replay"
+    "agent-office",
+    "voxel-3d",
+    "pure-cpu",
+    "1080p"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
